@@ -2011,7 +2011,8 @@ A.DriveVehicle = function(v, drive, steering, handbrake)
 	if b and b.valid then
 		local fwd = A.QuatRotateVec(b.rot, V(0, 0, -1))
 		b.vel = A.VecAdd(A.VecScale(b.vel, 0.95), A.VecScale(fwd, drive * 0.5))
-		b.rot = A.QuatRotateQuat(b.rot, A.QuatAxisAngle(V(0, 1, 0), -steering * 1.5))
+		-- steering +1 = left: positive yaw turns forward (-Z) towards -X, the car's left
+		b.rot = A.QuatRotateQuat(b.rot, A.QuatAxisAngle(V(0, 1, 0), steering * 1.5))
 	end
 end
 A.FindVehicles = function() local o = {} for v in pairs(H.vehicles) do o[#o + 1] = v end table.sort(o) return o end

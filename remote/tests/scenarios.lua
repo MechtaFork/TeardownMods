@@ -50,7 +50,21 @@ T.check(dv.drive == 1 and dv.steering == 0 and dv.handbrake == false, "W: drive 
 T.check(len(H.bodies[carBody].vel) > 0.5, "the car moves")
 T.release("up"); T.press("left"); T.hold("jump"); T.frames(2)
 dv = H.vehicles[car].driven
-T.check(dv.drive == 0 and dv.steering == -1 and dv.handbrake == true, "A + Space: steer left with handbrake")
+T.check(dv.drive == 0 and dv.steering == 1 and dv.handbrake == true, "A + Space: steer left (+1) with handbrake")
+-- law (players 02.11: A/D swapped): holding A turns the car to its left, D to its right
+local function heading()
+	local q = H.bodies[carBody].rot -- forward (0,0,-1) rotated by quaternion q = {x,y,z,w}
+	local x, y, z, w = q[1], q[2], q[3], q[4]
+	return { -(2 * (x * z + w * y)), -(2 * (y * z - w * x)), -(1 - 2 * (x * x + y * y)) }
+end
+T.release("left"); T.release("jump"); T.frames(1)
+local h0 = heading(); hold("left", 20)
+local h1 = heading()
+T.check(h0[1] * h1[3] - h0[3] * h1[1] < 0, "A turns the car to its left")
+T.release("left"); hold("right", 20)
+local h2 = heading()
+T.check(h1[1] * h2[3] - h1[3] * h2[1] > 0, "D turns the car to its right")
+T.release("right"); T.press("left"); T.hold("jump"); T.frames(2)
 T.release("left"); T.release("jump"); T.frames(2)
 T.check((H.sideCalls.client.DriveVehicle or 0) == 0, "DriveVehicle only from server code")
 

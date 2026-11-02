@@ -303,7 +303,8 @@ function client.tick(dt)
 	if driving then
 		local function axis(a, b) return (InputDown(a) and 1 or 0) - (InputDown(b) and 1 or 0) end
 		local d = axis("up", "down")
-		local st = axis("right", "left")
+		-- DriveVehicle steering: +1 turns left, -1 turns right (players 02.11: A/D were swapped)
+		local st = axis("left", "right")
 		local b = InputDown("jump")
 		if d ~= client.sent.d or st ~= client.sent.s or b ~= client.sent.b then
 			ServerCall("server.input", me, d, st, b)
