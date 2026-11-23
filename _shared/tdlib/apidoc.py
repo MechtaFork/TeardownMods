@@ -8,8 +8,9 @@ from __future__ import annotations
 import os
 import re
 import sys
+from gamedir import teardown_dir_or_default  # noqa: E402
 
-TEARDOWN = os.environ.get("TEARDOWN_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Teardown")
+TEARDOWN = teardown_dir_or_default()
 DEFS = os.path.join(TEARDOWN, "data", "script_defs.lua")
 
 _FUNC_RE = re.compile(r"^function ([A-Za-z_][A-Za-z0-9_.]*)\s*\(([^)]*)\)")

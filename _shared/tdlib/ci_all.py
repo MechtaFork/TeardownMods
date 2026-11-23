@@ -29,6 +29,11 @@ def main() -> int:
     print("upload check self-test:", "OK" if not fails else "FAIL " + "; ".join(fails))
     if fails:
         failed.append("self-test")
+    import gamedir
+    gfails = gamedir.self_test()
+    print("game folder lookup self-test:", "OK" if not gfails else "FAIL " + "; ".join(gfails))
+    if gfails:
+        failed.append("gamedir")
     import keymap
     kfails = keymap.self_test()
     kprobs = keymap.check(keymap.KEYMAP, keymap.read_sources()) + keymap.stale_readmes()

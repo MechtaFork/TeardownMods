@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "harness"))
 from apidoc import parse_defs  # noqa: E402
+from gamedir import teardown_dir_or_default  # noqa: E402
 from run import preprocess  # noqa: E402
 
 import lupa.lua51 as lua51  # noqa: E402
@@ -67,7 +68,7 @@ def main() -> int:
         # names defined by included game scripts
         for inc in re.findall(r'#include\s+"([^"]+)"', raw):
             for cand in (os.path.join(mod, inc), os.path.join(os.path.dirname(path), inc),
-                         os.path.join(os.environ.get("TEARDOWN_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Teardown"), "data", inc)):
+                         os.path.join(teardown_dir_or_default(), "data", inc)):
                 if os.path.isfile(cand):
                     with open(cand, encoding="utf-8", errors="replace") as f:
                         isrc = strip_comments_and_strings(f.read())

@@ -168,7 +168,8 @@ def pair(p) -> str:
     return "{ " + lua_str(p[0]) + ", " + lua_str(p[1]) + " }"
 
 
-FONT = os.path.join(os.environ.get("TEARDOWN_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Teardown"),
+from gamedir import teardown_dir_or_default  # noqa: E402
+FONT = os.path.join(teardown_dir_or_default(),
                     "data", "ui", "font", "regular.ttf")
 MIN_LABEL_W, MIN_PANEL_W, GAP = 330, 820, 20
 

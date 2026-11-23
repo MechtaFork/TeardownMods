@@ -11,8 +11,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from voxio import Model, VoxFile
 from render import render_models
+from gamedir import teardown_dir_or_default  # noqa: E402
 
-TEARDOWN = os.environ.get("TEARDOWN_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Teardown")
+TEARDOWN = teardown_dir_or_default()
 FONT_DIR = os.path.join(TEARDOWN, "data", "ui", "font")
 
 
