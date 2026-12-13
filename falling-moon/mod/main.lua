@@ -34,18 +34,28 @@ local AFTERMATH = 30
 local RECEDE = 4
 local SCAN_INTERVAL = 1.0
 local TREMOR_PER_UPDATE = 30
-local SHOCK_PER_UPDATE = 80
-local MAX_SHOCK_BODIES = 600
+local TREMOR_BODIES = 120       -- bodies around the players that the tremors move (v2: 200)
 local START_RADII = 41          -- the moon starts this many radii away (about 1.4 degrees)
 local EMBED = 0.25              -- the moon's centre ends this many radii below the impact point
 local MOON_VOXELS = 80          -- shell radius in voxels (moon.vox)
 local SPRITE_DIST = 300         -- the far sprite is drawn this far away at most (well inside the far plane)
 -- destruction budget per physics step. Buildings are shells, so the voxels a hole removes
 -- grow with its area (radius squared), not its volume.
-local HOLE_R2_BUDGET = 1100
-local HOLES_PER_UPDATE = 60
-local PROBES_PER_UPDATE = 140
+-- Performance setting (version 3, after a Workshop comment "make it less glitchy"): how much
+-- work one physics step may do. High is the version 2 load, Medium is the default. Lower levels
+-- spread the same destruction over more frames and spawn fewer particles; nothing is skipped.
+local PERF = {
+	{ holeR2 = 400, holes = 20, probes = 50, shock = 30, maxBodies = 250, explodeEvery = 0.2, blasts = 2, fx = 0.35 },
+	{ holeR2 = 700, holes = 35, probes = 90, shock = 50, maxBodies = 400, explodeEvery = 0.1, blasts = 4, fx = 0.65 },
+	{ holeR2 = 1100, holes = 60, probes = 140, shock = 80, maxBodies = 600, explodeEvery = 0.05, blasts = 6, fx = 1.0 },
+}
 local FIRES_PER_UPDATE = 6
+-- particles per second at full effects (version 2 spawned them per physics step: up to
+-- 720 dust and 1200 smoke particles a second, thousands alive at once - the frame rate fell)
+local DUST_RATE = 140           -- lifted dust while the moon comes, at full tremor strength
+local CLOUD_RATE = 240          -- rolling cloud on the shock front
+local SPARK_RATE = 90           -- sparks from the moon at the impact
+local SETTLE_RATE = 60          -- settling dust in the aftermath
 local LEVELS = {                -- per destruction setting: hole size, probe density per m^2, throw
 	{ size = 0.8, density = 0.05, throw = 0.8 },
 	{ size = 1.1, density = 0.09, throw = 1.0 },
@@ -74,6 +84,7 @@ function readSettings()
 		tremors = getB("tremors", true),
 		moonSize = size,
 		destruction = math.floor(clamp(getI("destruction", 3), 1, 3)),
+		perf = math.floor(clamp(getI("performance", 2), 1, 3)),
 	}
 end
 
@@ -149,7 +160,7 @@ function server.start(p)
 	local r = s.moonSize
 	server.ev = { phase = "approach", t = 0, T = s.duration, center = target, dir = dir, s = s,
 		tracked = {}, cursor = 1, scanT = 0, owner = p, mr = r, rest = VecAdd(target, Vec(0, -EMBED * r, 0)),
-		moonBody = 0, spin = rnd(0, 360), level = LEVELS[s.destruction] }
+		moonBody = 0, spin = rnd(0, 360), level = LEVELS[s.destruction], perf = PERF[s.perf] }
 	-- optional red sky: written ONCE now and restored ONCE at the end. Rewriting sky properties
 	-- while the moon flies made the sky flicker, so nothing touches the environment in between.
 	if s.redsky then
@@ -261,6 +272,16 @@ function server.finish()
 	shared.m.body = 0
 end
 
+-- Ground acceleration of the tremors at time t: three slow waves (1-2 Hz), the same for every
+-- body, zero on average, so things rock together and do not creep away. Version 2 kicked every
+-- body in its own random direction with a bias upwards: objects jittered and hopped like a bug.
+function groundAccel(t, I)
+	local ax = 1.6 * math.sin(t * 7.1) + 0.9 * math.sin(t * 11.3 + 1.7)
+	local az = 1.6 * math.sin(t * 6.3 + 0.8) + 0.9 * math.sin(t * 12.7 + 2.9)
+	local ay = 0.8 * math.sin(t * 9.7 + 0.4)
+	return Vec(ax * I, ay * I, az * I)
+end
+
 -- shaking, a wind away from the moon and light debris lifting in the last part
 function server.tremors(ev, dt, I)
 	ev.scanT = ev.scanT - dt
@@ -273,7 +294,7 @@ function server.tremors(ev, dt, I)
 			local found = QueryAabbBodies(VecSub(c, Vec(60, 20, 60)), VecAdd(c, Vec(60, 40, 60)))
 			for i = 1, #found do
 				if GetBodyPlayer(found[i]) == 0 then list[#list + 1] = found[i] end
-				if #list >= 200 then break end
+				if #list >= TREMOR_BODIES then break end
 			end
 		end
 		ev.tracked = list
@@ -284,15 +305,16 @@ function server.tremors(ev, dt, I)
 	local per = math.min(n, TREMOR_PER_UPDATE)
 	local stride = n / per
 	local wind = VecNormalize(Vec(-ev.dir[1], 0, -ev.dir[3]))
+	local g = groundAccel(ev.t, I)
 	for k = 1, per do
 		local b = ev.tracked[ev.cursor]
 		ev.cursor = (ev.cursor % n) + 1
 		if IsHandleValid(b) and IsBodyDynamic(b) then
 			local mass = GetBodyMass(b)
 			if mass > 0 then
-				local massK = clamp(800 / mass, 0.05, 1)
-				local jolt = Vec(rnd(-1, 1), rnd(0, 1.5), rnd(-1, 1))
-				local dv = VecScale(jolt, 1.6 * I * massK)
+				-- the ground moves everything the same way at the same moment; heavy things a bit less
+				local massK = clamp(800 / mass, 0.2, 1)
+				local dv = VecScale(g, dt * stride * massK)
 				if mass < 80 and I > 0.5 then
 					dv = VecAdd(dv, VecAdd(Vec(0, 7 * (I - 0.5) * dt * stride, 0), VecScale(wind, 5 * I * dt * stride)))
 				end
@@ -340,8 +362,9 @@ function server.impact(ev)
 	server.placeMoon(ev, 1)
 	server.spawnMoon(ev)
 	Explosion(c, 4, ev.owner)
-	for i = 1, 6 do
-		local a = i / 6 * 6.2832
+	local nb = ev.perf.blasts
+	for i = 1, nb do
+		local a = i / nb * 6.2832
 		Explosion(VecAdd(c, Vec(math.cos(a) * 1.3 * ev.mr, 1, math.sin(a) * 1.3 * ev.mr)), 4, ev.owner)
 	end
 	ev.crater, ev.craterR = craterTiles(c, ev.mr, lv)
@@ -360,7 +383,7 @@ function server.impact(ev)
 		end
 	end
 	table.sort(items, function(a, b) return a.d < b.d end)
-	while #items > MAX_SHOCK_BODIES do table.remove(items) end
+	while #items > ev.perf.maxBodies do table.remove(items) end
 	ev.items = items
 	ev.next = 1
 	ev.hitPlayers = {}
@@ -382,7 +405,7 @@ function server.shock(ev, dt)
 	end
 	-- bodies the front has reached
 	local done = 0
-	while ev.next <= #ev.items and ev.items[ev.next].d <= ev.r and done < SHOCK_PER_UPDATE do
+	while ev.next <= #ev.items and ev.items[ev.next].d <= ev.r and done < ev.perf.shock do
 		local it = ev.items[ev.next]
 		ev.next = ev.next + 1
 		done = done + 1
@@ -403,7 +426,7 @@ function server.shock(ev, dt)
 	-- explosions riding the inner part of the front
 	ev.explodeT = ev.explodeT - dt
 	if ev.explodeT <= 0 and ev.r < R * 0.6 then
-		ev.explodeT = 0.05
+		ev.explodeT = ev.perf.explodeEvery
 		local a = math.random() * 6.2832
 		local p = VecAdd(c, Vec(math.cos(a) * ev.r, rnd(1, 6), math.sin(a) * ev.r))
 		Explosion(p, clamp(lv.size * lerp(4, 2, ev.r / (R * 0.6)), 0.5, 4), ev.owner)
@@ -446,17 +469,18 @@ function server.work(ev, dt)
 	local c = ev.center
 	local R = s.radius
 	local lv = ev.level
-	local budget, holes, probes, fires = HOLE_R2_BUDGET, 0, 0, 0
+	local pf = ev.perf
+	local budget, holes, probes, fires = pf.holeR2, 0, 0, 0
 	-- crater ring (at most half the budget per step)
 	local tr0 = ev.craterR
-	while ev.craterNext <= #ev.crater and budget > HOLE_R2_BUDGET * 0.5 and holes < HOLES_PER_UPDATE do
+	while ev.craterNext <= #ev.crater and budget > pf.holeR2 * 0.5 and holes < pf.holes do
 		local tile = ev.crater[ev.craterNext]
 		ev.craterNext = ev.craterNext + 1
 		MakeHole(tile.pos, tr0, tr0 * 0.9, tr0 * 0.8, true)
 		budget = budget - tr0 * tr0
 		holes = holes + 1
 	end
-	while #ev.queue > 0 and probes < PROBES_PER_UPDATE and holes < HOLES_PER_UPDATE and budget > 0 do
+	while #ev.queue > 0 and probes < pf.probes and holes < pf.holes and budget > 0 do
 		local band = ev.queue[1]
 		band.n = band.n - 1
 		if band.n <= 0 then table.remove(ev.queue, 1) end
@@ -506,6 +530,15 @@ function client.init()
 	client.flash = 0
 	client.shake = 0
 	client.passed = false
+	client.acc = { dust = 0, cloud = 0, spark = 0, settle = 0 }
+end
+
+-- how many particles of a kind to spawn this step for a rate per second (fractions carry over)
+function client.take(kind, rate, dt)
+	local a = client.acc[kind] + rate * dt
+	local n = math.floor(a)
+	client.acc[kind] = a - n
+	return n
 end
 
 function client.tick(dt)
@@ -602,6 +635,7 @@ end
 -- front; settling dust afterwards
 function client.update(dt)
 	local m = shared.m
+	local fx = PERF[readSettings().perf].fx
 	if m.phase == "approach" then
 		local I = smooth(0.35, 1.0, m.prog)
 		if I > 0.05 and readSettings().tremors then
@@ -614,7 +648,7 @@ function client.update(dt)
 			ParticleGravity(1 + 3 * I)
 			ParticleDrag(0.3)
 			local wind = Vec(-m.dx * 6 * I, 0, -m.dz * 6 * I)
-			for i = 1, math.floor(2 + 10 * I) do
+			for i = 1, client.take("dust", DUST_RATE * I * fx, dt) do
 				local p = VecAdd(cam.pos, Vec(rnd(-25, 25), -1.4, rnd(-25, 25)))
 				SpawnParticle(p, VecAdd(wind, Vec(rnd(-1, 1), rnd(1, 3) * I, rnd(-1, 1))), rnd(2, 4))
 			end
@@ -635,7 +669,7 @@ function client.update(dt)
 	if m.phase == "impact" then
 		local toCam = VecSub(cam.pos, center)
 		local baseA = math.atan2(toCam[3], toCam[1])
-		for i = 1, 14 do
+		for i = 1, client.take("cloud", CLOUD_RATE * fx, dt) do
 			local a = baseA + rnd(-0.6, 0.6)
 			local p = VecAdd(center, Vec(math.cos(a) * m.r, rnd(0, 6), math.sin(a) * m.r))
 			SpawnParticle(p, Vec(math.cos(a) * 20, rnd(2, 8), math.sin(a) * 20), rnd(2, 4))
@@ -647,9 +681,9 @@ function client.update(dt)
 		ParticleEmissive(8, 0)
 		ParticleGravity(-10)
 		ParticleCollide(1)
-		for i = 1, 6 do SpawnParticle(VecAdd(center, Vec(0, m.mr * 0.8, 0)), GetRandomDirection(rnd(15, 40)), rnd(1, 3)) end
+		for i = 1, client.take("spark", SPARK_RATE * fx, dt) do SpawnParticle(VecAdd(center, Vec(0, m.mr * 0.8, 0)), GetRandomDirection(rnd(15, 40)), rnd(1, 3)) end
 	elseif m.t < 20 then
-		for i = 1, 4 do
+		for i = 1, client.take("settle", SETTLE_RATE * fx, dt) do
 			local p = VecAdd(cam.pos, Vec(rnd(-30, 30), rnd(0, 10), rnd(-30, 30)))
 			SpawnParticle(p, Vec(rnd(-1, 1), 0.2, rnd(-1, 1)), rnd(4, 7))
 		end

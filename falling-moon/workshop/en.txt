@@ -4,7 +4,7 @@ A telescope that calls the moon down on the aim point. Over 1-5 minutes it grows
 [h2]Features[/h2]
 [list]
 [*]A solid-looking moon that hides behind trees and buildings, with an orange heat glow on its edge
-[*]No flickering: the sky is left alone; tremors, wind, lifted dust and a growing camera shake build up instead
+[*]No flickering: the sky is left alone; smooth tremors, wind, lifted dust and a growing camera shake build up instead
 [*]Countdown with beeps and a roar
 [*]Impact: blinding flash, a real voxel moon in a huge crater, a shockwave ring
 [*]Shockwave that takes down practically everything within 200 m, hard materials near the centre too
@@ -26,10 +26,11 @@ A telescope that calls the moon down on the aim point. Over 1-5 minutes it grows
 [*]Red sky (set once, restored once): [i]off[/i]
 [*]Tremors and wind: [i]on[/i]
 [*]Countdown: [i]show[/i]
+[*]Performance low / medium / high (lower is smoother on weak PCs): [i]medium[/i]
 [/list]
 [h2]Known limits[/h2]
 [list]
-[*]Very heavy on big maps: if the game stutters, pick a lower destruction level or a smaller moon
+[*]Very heavy on big maps: if the game stutters, set Performance to low, pick a lower destruction level or a smaller moon
 [*]The moon stays in its crater afterwards
 [/list]
 

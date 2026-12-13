@@ -15,6 +15,7 @@ ROWS = [
     {"kind": "choice", "key": "fire", "label": ("Fires", "Пожары"), "default": True, "choices": [(True, "On", "Вкл"), (False, "Off", "Выкл")]},
     {"kind": "choice", "key": "redsky", "label": ("Red sky (set once, no flicker)", "Красное небо (один раз, без мерцания)"), "default": False, "choices": [(False, "Off", "Выкл"), (True, "On", "Вкл")]},
     {"kind": "choice", "key": "tremors", "label": ("Tremors and wind", "Толчки и ветер"), "default": True, "choices": [(True, "On", "Вкл"), (False, "Off", "Выкл")]},
+    {"kind": "choice", "key": "performance", "label": ("Performance (lower = smoother)", "Производительность (ниже - плавнее)"), "default": 2, "int": True, "choices": [(1, "Low", "Низкая"), (2, "Medium", "Средняя"), (3, "High", "Высокая")]},
     {"kind": "choice", "key": "countdown", "label": ("Countdown", "Обратный отсчёт"), "default": True, "choices": [(True, "Show", "Показывать"), (False, "Hide", "Скрыть")]},
 ]
 

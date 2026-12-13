@@ -4,6 +4,10 @@
 
 ## English
 
+### 2026-12-13 - Falling Moon 3: smoother
+
+- **Falling Moon**: a player asked to make it less glitchy. Tremors are now one smooth ground motion for everything (before, every object got its own random kick upwards and sideways, so things jittered and hopped). New option **Performance** (low / medium / high, default medium): how many holes, blasts and pushed objects one physics step handles; the destruction is the same, lower levels spread it over more frames. Dust, smoke and sparks are counted per second (version 2 spawned up to 1200 a second and the frame rate fell).
+
 ### 2026-10-18 - catapult: Delete removes, R puts away
 
 - **Catapult**: R removed all catapults, and R was also the way back to the other tools. Now R puts the catapult away (back to the tool you had, the catapults stay) and Delete removes all catapults. The hint is two short lines.
@@ -63,6 +67,10 @@
 - **Volcano**: the cone now stands where you click and smoke, lava and bombs come out of the cone. Each layer is spawned at its final place from a measured offset and checked by its world bounds; the eruption is anchored to the cone's real position. A debug line (on by default) shows the click point, the cone body, the cone's bounds centre and the distance between them.
 
 ## Русский
+
+### 2026-12-13 - Падающая луна 3: плавнее
+
+- **Падающая луна**: игрок попросил сделать «меньше глючно». Толчки теперь одно плавное движение земли для всего (раньше каждый предмет получал свой случайный пинок вверх и в сторону, и всё дёргалось и подпрыгивало). Новая настройка **Производительность** (низкая / средняя / высокая, по умолчанию средняя): сколько дыр, взрывов и толкаемых предметов обрабатывается за шаг физики; разрушения те же, на низких уровнях они растягиваются на больше кадров. Пыль, дым и искры считаются в секунду (версия 2 выпускала до 1200 в секунду, и кадров становилось меньше).
 
 ### 2026-10-18 - катапульта: Delete удаляет, R убирает из рук
 

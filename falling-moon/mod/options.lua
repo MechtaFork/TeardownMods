@@ -20,6 +20,7 @@ local ROWS = {
 	{ kind = "choice", key = "fire", label = { "Fires", "Пожары" }, default = true, choices = { { true, "On", "Вкл" }, { false, "Off", "Выкл" } } },
 	{ kind = "choice", key = "redsky", label = { "Red sky (set once, no flicker)", "Красное небо (один раз, без мерцания)" }, default = false, choices = { { false, "Off", "Выкл" }, { true, "On", "Вкл" } } },
 	{ kind = "choice", key = "tremors", label = { "Tremors and wind", "Толчки и ветер" }, default = true, choices = { { true, "On", "Вкл" }, { false, "Off", "Выкл" } } },
+	{ kind = "choice", key = "performance", label = { "Performance (lower = smoother)", "Производительность (ниже - плавнее)" }, default = 2, choices = { { 1, "Low", "Низкая" }, { 2, "Medium", "Средняя" }, { 3, "High", "Высокая" } }, int = true },
 	{ kind = "choice", key = "countdown", label = { "Countdown", "Обратный отсчёт" }, default = true, choices = { { true, "Show", "Показывать" }, { false, "Hide", "Скрыть" } } },
 }
 
